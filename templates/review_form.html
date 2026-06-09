@@ -1,0 +1,63 @@
+{% extends 'base.html' %}
+{% block title %}Написать рецензию — {{ book.title }}{% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/easymde/dist/easymde.min.css">
+{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb" class="mb-3">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{{ url_for('index') }}">Главная</a></li>
+        <li class="breadcrumb-item">
+            <a href="{{ url_for('book_view', book_id=book.id) }}">{{ book.title }}</a>
+        </li>
+        <li class="breadcrumb-item active">Написать рецензию</li>
+    </ol>
+</nav>
+
+<h4 class="mb-4"><i class="bi bi-pencil me-1"></i>Рецензия на «{{ book.title }}»</h4>
+
+<div class="card shadow-sm">
+    <div class="card-body p-4">
+        <form method="post" novalidate>
+            <div class="mb-3">
+                <label for="rating" class="form-label">Оценка <span class="text-danger">*</span></label>
+                <select id="rating" name="rating" class="form-select" required>
+                    <option value="5" {% if rating == 5 %}selected{% endif %}>5 — отлично</option>
+                    <option value="4" {% if rating == 4 %}selected{% endif %}>4 — хорошо</option>
+                    <option value="3" {% if rating == 3 %}selected{% endif %}>3 — удовлетворительно</option>
+                    <option value="2" {% if rating == 2 %}selected{% endif %}>2 — неудовлетворительно</option>
+                    <option value="1" {% if rating == 1 %}selected{% endif %}>1 — плохо</option>
+                    <option value="0" {% if rating == 0 %}selected{% endif %}>0 — ужасно</option>
+                </select>
+            </div>
+            <div class="mb-3">
+                <label for="text" class="form-label">Текст рецензии <span class="text-danger">*</span></label>
+                <textarea id="text" name="text" class="form-control" rows="8"
+                          required>{{ text }}</textarea>
+            </div>
+            <div class="d-flex gap-2">
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-save me-1"></i>Сохранить
+                </button>
+                <a href="{{ url_for('book_view', book_id=book.id) }}" class="btn btn-outline-secondary">
+                    Отмена
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/easymde/dist/easymde.min.js"></script>
+<script>
+new EasyMDE({
+    element: document.getElementById('text'),
+    spellChecker: false,
+    autosave: { enabled: false },
+    toolbar: ['bold','italic','|','quote','unordered-list','|','preview'],
+});
+</script>
+{% endblock %}

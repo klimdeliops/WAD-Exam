@@ -1,0 +1,158 @@
+{% extends 'base.html' %}
+{% block title %}{{ book.title }} — Электронная библиотека{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb" class="mb-3">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{{ url_for('index') }}">Главная</a></li>
+        <li class="breadcrumb-item active">{{ book.title }}</li>
+    </ol>
+</nav>
+
+<div class="row g-4 mb-5">
+    <div class="col-md-3 col-lg-2 text-center">
+        {% if book.cover_filename %}
+        <img src="{{ url_for('static', filename='covers/' + book.cover_filename) }}"
+             class="img-fluid rounded shadow cover-main w-100" alt="{{ book.title }}">
+        {% else %}
+        <div class="bg-secondary rounded d-flex align-items-center justify-content-center"
+             style="height:220px;">
+            <i class="bi bi-book text-white" style="font-size:3rem;"></i>
+        </div>
+        {% endif %}
+    </div>
+
+    <div class="col-md-9 col-lg-10">
+        <div class="d-flex align-items-start justify-content-between">
+            <h2 class="mb-1">{{ book.title }}</h2>
+            <div class="d-flex gap-2 ms-3 flex-shrink-0">
+                {% if current_user.is_authenticated and current_user.can_edit %}
+                <a href="{{ url_for('book_edit', book_id=book.id) }}"
+                   class="btn btn-outline-secondary btn-sm">
+                    <i class="bi bi-pencil me-1"></i>Редактировать
+                </a>
+                {% endif %}
+                {% if current_user.is_authenticated and current_user.is_admin %}
+                <button type="button" class="btn btn-outline-danger btn-sm"
+                        data-bs-toggle="modal" data-bs-target="#deleteModal">
+                    <i class="bi bi-trash me-1"></i>Удалить
+                </button>
+                {% endif %}
+            </div>
+        </div>
+
+        <table class="table table-sm mt-3 w-auto">
+            <tbody>
+                <tr><th class="text-muted fw-normal pe-4">Автор</th><td><strong>{{ book.author }}</strong></td></tr>
+                <tr><th class="text-muted fw-normal">Издательство</th><td>{{ book.publisher }}</td></tr>
+                <tr><th class="text-muted fw-normal">Год</th><td>{{ book.year }}</td></tr>
+                <tr><th class="text-muted fw-normal">Страниц</th><td>{{ book.pages }}</td></tr>
+                <tr><th class="text-muted fw-normal">Жанры</th><td>{{ book.genres or '—' }}</td></tr>
+                <tr>
+                    <th class="text-muted fw-normal">Оценка</th>
+                    <td>
+                        {% if book.avg_rating %}
+                        <span class="badge bg-warning text-dark fs-6">
+                            <i class="bi bi-star-fill"></i> {{ book.avg_rating }}
+                        </span>
+                        <span class="text-muted small ms-1">({{ book.review_count }} рец.)</span>
+                        {% else %}
+                        <span class="text-muted">Нет оценок</span>
+                        {% endif %}
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+
+        <div class="mt-3">
+            <h6 class="text-muted text-uppercase small">Описание</h6>
+            <div class="book-description">{{ book.description_html | safe }}</div>
+        </div>
+    </div>
+</div>
+
+<hr>
+
+{# ── Рецензии ──────────────────────────────────────────────────────────── #}
+<h5 class="mb-3"><i class="bi bi-chat-text me-1"></i>Рецензии</h5>
+
+{% set rating_labels = {5: 'отлично', 4: 'хорошо', 3: 'удовлетворительно',
+                         2: 'неудовлетворительно', 1: 'плохо', 0: 'ужасно'} %}
+{% set rating_colors = {5: 'success', 4: 'success', 3: 'warning',
+                         2: 'warning', 1: 'danger', 0: 'danger'} %}
+
+{% if reviews %}
+{% for rev in reviews %}
+<div class="card mb-3 border-0 shadow-sm">
+    <div class="card-body">
+        <div class="d-flex justify-content-between align-items-start mb-2">
+            <div>
+                <strong>{{ rev.user_full_name }}</strong>
+                <span class="badge bg-{{ rating_colors.get(rev.rating, 'secondary') }} ms-2">
+                    {{ rev.rating }} — {{ rating_labels.get(rev.rating, '') }}
+                </span>
+            </div>
+            <div class="d-flex align-items-center gap-2 flex-shrink-0 ms-3">
+                <small class="text-muted">{{ rev.created_at.strftime('%d.%m.%Y %H:%M') }}</small>
+                {% if current_user.is_authenticated and (current_user.id == rev.user_id or current_user.can_edit) %}
+                <form method="post"
+                      action="{{ url_for('review_delete', book_id=book.id, review_id=rev.id) }}"
+                      onsubmit="return confirm('Удалить эту рецензию?')">
+                    <button type="submit" class="btn btn-outline-danger btn-sm py-0 px-1"
+                            title="Удалить рецензию">
+                        <i class="bi bi-trash"></i>
+                    </button>
+                </form>
+                {% endif %}
+            </div>
+        </div>
+        <div>{{ rev.text_html | safe }}</div>
+    </div>
+</div>
+{% endfor %}
+{% else %}
+<p class="text-muted">Рецензий ещё нет. Будьте первым!</p>
+{% endif %}
+
+{# ── Написать рецензию ─────────────────────────────────────────────────── #}
+{% if current_user.is_authenticated %}
+    {% if user_review %}
+    <div class="alert alert-info mt-3">
+        <strong>Ваша рецензия</strong>
+        <span class="badge bg-{{ rating_colors.get(user_review.rating, 'secondary') }} ms-2">
+            {{ user_review.rating }} — {{ rating_labels.get(user_review.rating, '') }}
+        </span>
+        <div class="mt-2">{{ user_review.text_html | safe }}</div>
+    </div>
+    {% else %}
+    <div class="mt-3">
+        <a href="{{ url_for('review_add', book_id=book.id) }}" class="btn btn-primary">
+            <i class="bi bi-pencil me-1"></i>Написать рецензию
+        </a>
+    </div>
+    {% endif %}
+{% endif %}
+
+{# ── Модалка удаления ──────────────────────────────────────────────────── #}
+{% if current_user.is_authenticated and current_user.is_admin %}
+<div class="modal fade" id="deleteModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Удаление книги</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                Вы уверены, что хотите удалить книгу <strong>{{ book.title }}</strong>?
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Нет</button>
+                <form method="post" action="{{ url_for('book_delete', book_id=book.id) }}" class="d-inline">
+                    <button type="submit" class="btn btn-danger">Да</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

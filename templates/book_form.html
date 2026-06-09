@@ -1,0 +1,98 @@
+{% extends 'base.html' %}
+{% block title %}{% if book and book.id %}Редактирование книги{% else %}Добавление книги{% endif %} — Электронная библиотека{% endblock %}
+
+{% block head %}
+<link rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/easymde/dist/easymde.min.css">
+{% endblock %}
+
+{% block content %}
+<h4 class="mb-4">
+    {% if book and book.id %}
+        <i class="bi bi-pencil-square me-1"></i>Редактирование книги
+    {% else %}
+        <i class="bi bi-plus-circle me-1"></i>Добавление книги
+    {% endif %}
+</h4>
+
+<div class="card shadow-sm">
+    <div class="card-body p-4">
+        <form method="post"
+              {% if not book or not book.id %}enctype="multipart/form-data"{% endif %}
+              novalidate>
+
+            {# ── Макрос поля ────────────────────────────────────────────── #}
+            {% macro field(name, label, type='text', required=true, value='', extra='') %}
+            <div class="mb-3">
+                <label for="{{ name }}" class="form-label">
+                    {{ label }}{% if required %} <span class="text-danger">*</span>{% endif %}
+                </label>
+                <input type="{{ type }}" id="{{ name }}" name="{{ name }}"
+                       class="form-control" value="{{ value }}"
+                       {% if required %}required{% endif %}
+                       {{ extra }}>
+            </div>
+            {% endmacro %}
+
+            {{ field('title', 'Название', value=book.title if book else '') }}
+            {{ field('author', 'Автор', value=book.author if book else '') }}
+            {{ field('publisher', 'Издательство', value=book.publisher if book else '') }}
+            {{ field('year', 'Год издания', type='number', value=book.year if book else '', extra='min="1000" max="9999"') }}
+            {{ field('pages', 'Объём (страниц)', type='number', value=book.pages if book else '', extra='min="1"') }}
+
+            <div class="mb-3">
+                <label for="description" class="form-label">
+                    Краткое описание <span class="text-danger">*</span>
+                </label>
+                <textarea id="description" name="description"
+                          class="form-control" rows="6" required>{{ book.description if book else '' }}</textarea>
+            </div>
+
+            <div class="mb-3">
+                <label for="genres" class="form-label">
+                    Жанры <span class="text-danger">*</span>
+                </label>
+                <select id="genres" name="genres" class="form-select" multiple required size="6">
+                    {% for g in genres %}
+                    <option value="{{ g.id }}"
+                        {% if g.id in selected_genres %}selected{% endif %}>
+                        {{ g.name }}
+                    </option>
+                    {% endfor %}
+                </select>
+                <div class="form-text">Удерживайте Ctrl (Cmd) для выбора нескольких жанров.</div>
+            </div>
+
+            {% if not book or not book.id %}
+            <div class="mb-3">
+                <label for="cover" class="form-label">
+                    Обложка <span class="text-danger">*</span>
+                </label>
+                <input type="file" id="cover" name="cover" class="form-control"
+                       accept="image/*" required>
+            </div>
+            {% endif %}
+
+            <div class="d-flex gap-2">
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-save me-1"></i>Сохранить
+                </button>
+                <a href="{{ url_for('index') }}" class="btn btn-outline-secondary">Отмена</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/easymde/dist/easymde.min.js"></script>
+<script>
+new EasyMDE({
+    element: document.getElementById('description'),
+    spellChecker: false,
+    autosave: { enabled: false },
+    toolbar: ['bold','italic','heading','|','quote','unordered-list','ordered-list','|',
+              'link','image','|','preview','guide'],
+});
+</script>
+{% endblock %}

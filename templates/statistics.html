@@ -1,0 +1,141 @@
+{% extends 'base.html' %}
+{% block title %}Статистика — Электронная библиотека{% endblock %}
+
+{% block content %}
+<h4 class="mb-4"><i class="bi bi-bar-chart-line me-1"></i>Статистика</h4>
+
+<ul class="nav nav-tabs mb-4" id="statsTabs">
+    <li class="nav-item">
+        <a class="nav-link {% if tab == 'log' or not tab %}active{% endif %}"
+           href="{{ url_for('statistics_log') }}">
+            <i class="bi bi-journal-text me-1"></i>Журнал действий пользователей
+        </a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link {% if tab == 'views' %}active{% endif %}"
+           href="{{ url_for('statistics_views') }}">
+            <i class="bi bi-eye me-1"></i>Статистика просмотра книг
+        </a>
+    </li>
+</ul>
+
+{% if tab == 'log' or not tab %}
+{# ── Журнал действий ───────────────────────────────────────────────────── #}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <span class="text-muted small">Записи отсортированы по убыванию даты</span>
+    <a href="{{ url_for('export_log') }}" class="btn btn-outline-success btn-sm">
+        <i class="bi bi-download me-1"></i>Экспорт в CSV
+    </a>
+</div>
+
+{% if rows %}
+<div class="table-responsive">
+<table class="table table-hover table-sm bg-white shadow-sm rounded align-middle">
+    <thead class="table-dark">
+        <tr>
+            <th>№</th>
+            <th>ФИО пользователя</th>
+            <th>Название книги</th>
+            <th>Дата и время</th>
+        </tr>
+    </thead>
+    <tbody>
+    {% set row_offset = (page - 1) * 10 %}
+    {% for row in rows %}
+    <tr>
+        <td>{{ row_offset + loop.index }}</td>
+        <td>{{ row.user_name }}</td>
+        <td>{{ row.book_title }}</td>
+        <td class="text-muted small">{{ row.visited_at.strftime('%d.%m.%Y %H:%M:%S') }}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+</table>
+</div>
+{% else %}
+<div class="alert alert-info">Нет данных для отображения.</div>
+{% endif %}
+
+{% elif tab == 'views' %}
+{# ── Статистика просмотров ─────────────────────────────────────────────── #}
+<form method="get" action="{{ url_for('statistics_views') }}" class="row g-2 align-items-end mb-4">
+    <div class="col-auto">
+        <label class="form-label small mb-1">Дата от</label>
+        <input type="date" name="date_from" class="form-control form-control-sm"
+               value="{{ date_from }}">
+    </div>
+    <div class="col-auto">
+        <label class="form-label small mb-1">Дата до</label>
+        <input type="date" name="date_to" class="form-control form-control-sm"
+               value="{{ date_to }}">
+    </div>
+    <div class="col-auto">
+        <button type="submit" class="btn btn-primary btn-sm">Применить</button>
+        <a href="{{ url_for('statistics_views') }}" class="btn btn-outline-secondary btn-sm ms-1">Сбросить</a>
+    </div>
+</form>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <span class="text-muted small">Только аутентифицированные пользователи</span>
+    <a href="{{ url_for('export_views', date_from=date_from, date_to=date_to) }}"
+       class="btn btn-outline-success btn-sm">
+        <i class="bi bi-download me-1"></i>Экспорт в CSV
+    </a>
+</div>
+
+{% if rows %}
+<div class="table-responsive">
+<table class="table table-hover table-sm bg-white shadow-sm rounded align-middle">
+    <thead class="table-dark">
+        <tr>
+            <th>№</th>
+            <th>Название книги</th>
+            <th>Количество просмотров</th>
+        </tr>
+    </thead>
+    <tbody>
+    {% set row_offset = (page - 1) * 10 %}
+    {% for row in rows %}
+    <tr>
+        <td>{{ row_offset + loop.index }}</td>
+        <td><a href="{{ url_for('book_view', book_id=row.id) }}">{{ row.title }}</a></td>
+        <td>{{ row.views }}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+</table>
+</div>
+{% else %}
+<div class="alert alert-info">Нет данных для отображения.</div>
+{% endif %}
+
+{% endif %}
+
+{# ── Пагинация ─────────────────────────────────────────────────────────── #}
+{% if total_pages is defined and total_pages > 1 %}
+<nav class="mt-3">
+    <ul class="pagination justify-content-center">
+        <li class="page-item {% if page == 1 %}disabled{% endif %}">
+            <a class="page-link"
+               href="{{ url_for('statistics_log' if tab == 'log' else 'statistics_views', page=page-1, date_from=date_from|default(''), date_to=date_to|default('')) }}">
+                <i class="bi bi-chevron-left"></i>
+            </a>
+        </li>
+        {% for p in range(1, total_pages + 1) %}
+        <li class="page-item {% if p == page %}active{% endif %}">
+            <a class="page-link"
+               href="{{ url_for('statistics_log' if tab == 'log' else 'statistics_views', page=p, date_from=date_from|default(''), date_to=date_to|default('')) }}">
+                {{ p }}
+            </a>
+        </li>
+        {% endfor %}
+        <li class="page-item {% if page == total_pages %}disabled{% endif %}">
+            <a class="page-link"
+               href="{{ url_for('statistics_log' if tab == 'log' else 'statistics_views', page=page+1, date_from=date_from|default(''), date_to=date_to|default('')) }}">
+                <i class="bi bi-chevron-right"></i>
+            </a>
+        </li>
+    </ul>
+</nav>
+{% endif %}
+{% endblock %}

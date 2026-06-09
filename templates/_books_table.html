@@ -1,0 +1,169 @@
+{# Фрагмент: таблица книг + бейджи фильтров + пагинация.
+   Рендерится как полный ответ при ?_fragment=1 (AJAX),
+   и подключается через include на главной странице. #}
+
+{# Активные фильтры — бейджи #}
+{% if q or genre_id or year_from or year_to %}
+<div class="mb-3 d-flex flex-wrap gap-2 align-items-center" id="filter-badges">
+    <span class="text-muted small">Фильтры:</span>
+    {% if q %}
+    <span class="badge rounded-pill bg-primary">
+        <i class="bi bi-search me-1"></i>{{ q }}
+    </span>
+    {% endif %}
+    {% if genre_id %}
+    {% for g in all_genres %}{% if g.id|string == genre_id %}
+    <span class="badge rounded-pill bg-success">{{ g.name }}</span>
+    {% endif %}{% endfor %}
+    {% endif %}
+    {% if year_from or year_to %}
+    <span class="badge rounded-pill bg-warning text-dark">
+        {{ year_from or '…' }} – {{ year_to or '…' }}
+    </span>
+    {% endif %}
+</div>
+{% endif %}
+
+{% if books %}
+<div class="table-responsive">
+<table class="table table-hover align-middle bg-white shadow-sm rounded mb-0">
+    <thead class="table-dark">
+        <tr>
+            <th style="width:70px">Обложка</th>
+            <th>
+                {% set next_title = 'title_desc' if sort_key == 'title_asc' else 'title_asc' %}
+                <a href="#" class="text-white text-decoration-none sort-link" data-sort="{{ next_title }}">
+                    Название
+                    {% if sort_key == 'title_asc' %}<i class="bi bi-sort-alpha-down ms-1"></i>
+                    {% elif sort_key == 'title_desc' %}<i class="bi bi-sort-alpha-up ms-1"></i>
+                    {% endif %}
+                </a>
+            </th>
+            <th>Жанр(ы)</th>
+            <th>
+                {% set next_year = 'year_asc' if sort_key == 'year_desc' else 'year_desc' %}
+                <a href="#" class="text-white text-decoration-none sort-link" data-sort="{{ next_year }}">
+                    Год
+                    {% if sort_key == 'year_desc' %}<i class="bi bi-sort-down ms-1"></i>
+                    {% elif sort_key == 'year_asc' %}<i class="bi bi-sort-up ms-1"></i>
+                    {% endif %}
+                </a>
+            </th>
+            <th>
+                {% set next_rating = 'rating_asc' if sort_key == 'rating_desc' else 'rating_desc' %}
+                <a href="#" class="text-white text-decoration-none sort-link" data-sort="{{ next_rating }}">
+                    Оценка
+                    {% if sort_key == 'rating_desc' %}<i class="bi bi-sort-down ms-1"></i>
+                    {% elif sort_key == 'rating_asc' %}<i class="bi bi-sort-up ms-1"></i>
+                    {% endif %}
+                </a>
+            </th>
+            <th>
+                {% set next_reviews = 'reviews_asc' if sort_key == 'reviews_desc' else 'reviews_desc' %}
+                <a href="#" class="text-white text-decoration-none sort-link" data-sort="{{ next_reviews }}">
+                    Рецензий
+                    {% if sort_key == 'reviews_desc' %}<i class="bi bi-sort-down ms-1"></i>
+                    {% elif sort_key == 'reviews_asc' %}<i class="bi bi-sort-up ms-1"></i>
+                    {% endif %}
+                </a>
+            </th>
+            <th style="width:120px"></th>
+        </tr>
+    </thead>
+    <tbody>
+    {% for b in books %}
+    <tr>
+        <td>
+            {% if b.cover_filename %}
+            <img src="{{ url_for('static', filename='covers/' + b.cover_filename) }}"
+                 class="cover-thumb" alt="{{ b.title }}">
+            {% else %}
+            <div class="cover-thumb bg-light border d-flex align-items-center justify-content-center">
+                <i class="bi bi-image text-muted"></i>
+            </div>
+            {% endif %}
+        </td>
+        <td>
+            <a href="{{ url_for('book_view', book_id=b.id) }}" class="fw-semibold text-dark text-decoration-none">
+                {{ b.title }}
+            </a>
+            <div class="text-muted small">{{ b.author }}</div>
+        </td>
+        <td><span class="text-muted small">{{ b.genres or '—' }}</span></td>
+        <td class="text-nowrap">{{ b.year }}</td>
+        <td>
+            {% if b.avg_rating %}
+            <span class="badge bg-warning text-dark">
+                <i class="bi bi-star-fill"></i> {{ b.avg_rating }}
+            </span>
+            {% else %}<span class="text-muted">—</span>{% endif %}
+        </td>
+        <td class="text-center">{{ b.review_count }}</td>
+        <td class="text-end">
+            <a href="{{ url_for('book_view', book_id=b.id) }}"
+               class="btn btn-outline-primary btn-sm" title="Просмотр">
+                <i class="bi bi-eye"></i>
+            </a>
+            {% if current_user.is_authenticated and current_user.can_edit %}
+            <a href="{{ url_for('book_edit', book_id=b.id) }}"
+               class="btn btn-outline-secondary btn-sm" title="Редактировать">
+                <i class="bi bi-pencil"></i>
+            </a>
+            {% endif %}
+            {% if current_user.is_authenticated and current_user.is_admin %}
+            <button type="button" class="btn btn-outline-danger btn-sm"
+                    data-bs-toggle="modal" data-bs-target="#deleteModal"
+                    data-book-id="{{ b.id }}" data-book-title="{{ b.title }}"
+                    title="Удалить">
+                <i class="bi bi-trash"></i>
+            </button>
+            {% endif %}
+        </td>
+    </tr>
+    {% endfor %}
+    </tbody>
+</table>
+</div>
+
+{# Пагинация #}
+{% if total_pages > 1 %}
+<nav class="mt-3">
+    <ul class="pagination justify-content-center">
+        <li class="page-item {% if page == 1 %}disabled{% endif %}">
+            <a class="page-link page-nav" data-page="{{ page - 1 }}" href="#">
+                <i class="bi bi-chevron-left"></i>
+            </a>
+        </li>
+        {% for p in range([1, page-2]|max, [total_pages+1, page+3]|min) %}
+        <li class="page-item {% if p == page %}active{% endif %}">
+            <a class="page-link page-nav" data-page="{{ p }}" href="#">{{ p }}</a>
+        </li>
+        {% endfor %}
+        <li class="page-item {% if page == total_pages %}disabled{% endif %}">
+            <a class="page-link page-nav" data-page="{{ page + 1 }}" href="#">
+                <i class="bi bi-chevron-right"></i>
+            </a>
+        </li>
+    </ul>
+</nav>
+{% endif %}
+
+{% if current_user.is_authenticated and current_user.is_admin %}
+<div class="mt-3">
+    <a href="{{ url_for('book_add') }}" class="btn btn-success">
+        <i class="bi bi-plus-lg me-1"></i>Добавить книгу
+    </a>
+</div>
+{% endif %}
+
+{% else %}
+<div class="alert alert-info mt-2">
+    <i class="bi bi-info-circle me-1"></i>
+    {% if q or genre_id or year_from or year_to %}
+        По вашему запросу книги не найдены.
+        <a href="#" class="alert-link ms-2 reset-filters">Сбросить фильтры</a>
+    {% else %}
+        Книги пока не добавлены.
+    {% endif %}
+</div>
+{% endif %}

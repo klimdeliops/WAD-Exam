@@ -1,0 +1,295 @@
+{% extends 'base.html' %}
+{% block title %}Главная — Электронная библиотека{% endblock %}
+
+{% block content %}
+
+{# ── Популярные книги ──────────────────────────────────────────────────── #}
+{% if popular %}
+<section class="mb-5">
+    <h5 class="mb-3 fw-semibold"><i class="bi bi-fire text-danger me-1"></i>Популярные книги</h5>
+    <div class="row row-cols-2 row-cols-sm-3 row-cols-md-5 g-3">
+        {% for b in popular %}
+        <div class="col">
+            <a href="{{ url_for('book_view', book_id=b.id) }}" class="text-decoration-none">
+                <div class="card h-100 border-0 shadow-sm">
+                    {% if b.cover_filename %}
+                    <img src="{{ url_for('static', filename='covers/' + b.cover_filename) }}"
+                         class="card-img-top" style="height:150px;object-fit:cover;" alt="{{ b.title }}">
+                    {% else %}
+                    <div class="card-img-top bg-secondary d-flex align-items-center justify-content-center"
+                         style="height:150px;"><i class="bi bi-book text-white fs-2"></i></div>
+                    {% endif %}
+                    <div class="card-body p-2">
+                        <p class="card-text small fw-semibold text-dark mb-0 lh-sm">{{ b.title }}</p>
+                        <p class="card-text small text-muted mb-0">{{ b.views }} просм.</p>
+                    </div>
+                </div>
+            </a>
+        </div>
+        {% endfor %}
+    </div>
+</section>
+{% endif %}
+
+{# ── Недавно просмотренные ─────────────────────────────────────────────── #}
+{% if recent_books %}
+<section class="mb-5">
+    <h5 class="mb-3 fw-semibold"><i class="bi bi-clock-history text-secondary me-1"></i>Недавно просмотренные</h5>
+    <div class="row row-cols-2 row-cols-sm-3 row-cols-md-5 g-3">
+        {% for b in recent_books %}
+        <div class="col">
+            <a href="{{ url_for('book_view', book_id=b.id) }}" class="text-decoration-none">
+                <div class="card h-100 border-0 shadow-sm">
+                    {% if b.cover_filename %}
+                    <img src="{{ url_for('static', filename='covers/' + b.cover_filename) }}"
+                         class="card-img-top" style="height:150px;object-fit:cover;" alt="{{ b.title }}">
+                    {% else %}
+                    <div class="card-img-top bg-secondary d-flex align-items-center justify-content-center"
+                         style="height:150px;"><i class="bi bi-book text-white fs-2"></i></div>
+                    {% endif %}
+                    <div class="card-body p-2">
+                        <p class="card-text small fw-semibold text-dark mb-0 lh-sm">{{ b.title }}</p>
+                    </div>
+                </div>
+            </a>
+        </div>
+        {% endfor %}
+    </div>
+</section>
+{% endif %}
+
+{# ── Каталог ───────────────────────────────────────────────────────────── #}
+<div class="mb-3" id="catalog-header">
+    <h5 class="mb-0 fw-semibold"><i class="bi bi-journals me-1"></i>Каталог книг</h5>
+</div>
+
+{# ── Панель фильтров ───────────────────────────────────────────────────── #}
+<form id="filterForm" class="card border-0 shadow-sm mb-4" autocomplete="off">
+    <div class="card-body py-3">
+        <div class="row g-2 mb-2">
+            <div class="col">
+                <div class="input-group">
+                    <span class="input-group-text bg-white border-end-0">
+                        <i class="bi bi-search text-muted"></i>
+                    </span>
+                    <input type="text" name="q" id="searchInput"
+                           class="form-control border-start-0 ps-0"
+                           placeholder="Поиск по названию или автору…"
+                           value="{{ q }}">
+                </div>
+            </div>
+            <div class="col-auto d-flex gap-1">
+                <button type="submit" class="btn btn-primary px-4">Найти</button>
+                <button type="button" id="resetBtn" class="btn btn-outline-secondary" title="Сбросить фильтры">
+                    <i class="bi bi-x-lg"></i>
+                </button>
+            </div>
+        </div>
+        <div class="row g-2 align-items-end">
+            <div class="col-sm-4 col-md-3">
+                <label class="form-label small text-muted mb-1">Жанр</label>
+                <select name="genre" id="genreSelect" class="form-select form-select-sm">
+                    <option value="">Все жанры</option>
+                    {% for g in all_genres %}
+                    <option value="{{ g.id }}" {% if genre_id == g.id|string %}selected{% endif %}>
+                        {{ g.name }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-6 col-sm-3 col-md-2">
+                <label class="form-label small text-muted mb-1">Год от</label>
+                <input type="number" name="year_from" class="form-control form-control-sm"
+                       placeholder="напр. 1800" value="{{ year_from }}" min="1000" max="2099">
+            </div>
+            <div class="col-6 col-sm-3 col-md-2">
+                <label class="form-label small text-muted mb-1">Год до</label>
+                <input type="number" name="year_to" class="form-control form-control-sm"
+                       placeholder="напр. 2024" value="{{ year_to }}" min="1000" max="2099">
+            </div>
+            <div class="col-sm-4 col-md-3">
+                <label class="form-label small text-muted mb-1">Сортировка</label>
+                <select name="sort" id="sortSelect" class="form-select form-select-sm">
+                    {% for key, (_, label) in sort_options.items() %}
+                    <option value="{{ key }}" {% if sort_key == key %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+    </div>
+</form>
+
+{# ── Контейнер таблицы (обновляется через AJAX) ────────────────────────── #}
+<div id="catalog-container">
+    {% include '_books_table.html' %}
+</div>
+
+{# ── Модальное окно удаления ───────────────────────────────────────────── #}
+<div class="modal fade" id="deleteModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Удаление книги</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                Вы уверены, что хотите удалить книгу <strong id="deleteBookTitle"></strong>?
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Нет</button>
+                <form id="deleteForm" method="post" class="d-inline">
+                    <button type="submit" class="btn btn-danger">Да</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+    const form      = document.getElementById('filterForm');
+    const container = document.getElementById('catalog-container');
+    const resetBtn  = document.getElementById('resetBtn');
+    const searchInput = document.getElementById('searchInput');
+    const sortSelect  = document.getElementById('sortSelect');
+    const genreSelect = document.getElementById('genreSelect');
+
+    let debounceTimer = null;
+    let currentController = null;   // для отмены предыдущего fetch
+
+    /* ── Загрузка фрагмента ────────────────────────────────────────────── */
+    function loadCatalog(params, pushState = true) {
+        // Прерываем предыдущий запрос, если не завершился
+        if (currentController) currentController.abort();
+        currentController = new AbortController();
+
+        // Показываем индикатор загрузки
+        container.style.opacity = '0.5';
+        container.style.pointerEvents = 'none';
+
+        const url = '/?' + params.toString();
+        const fragmentUrl = url + '&_fragment=1';
+
+        fetch(fragmentUrl, { signal: currentController.signal })
+            .then(r => r.text())
+            .then(html => {
+                container.innerHTML = html;
+                container.style.opacity = '';
+                container.style.pointerEvents = '';
+
+                if (pushState) {
+                    history.pushState({ params: params.toString() }, '', url);
+                }
+
+                // Перевешиваем обработчики на новые элементы
+                bindDynamicHandlers();
+            })
+            .catch(err => {
+                if (err.name !== 'AbortError') {
+                    container.style.opacity = '';
+                    container.style.pointerEvents = '';
+                    console.error('Ошибка загрузки каталога:', err);
+                }
+            });
+    }
+
+    /* ── Собираем параметры из формы ──────────────────────────────────── */
+    function formParams(overrides = {}) {
+        const p = new URLSearchParams();
+        new FormData(form).forEach((v, k) => { if (v) p.set(k, v); });
+        Object.entries(overrides).forEach(([k, v]) => {
+            if (v) p.set(k, v); else p.delete(k);
+        });
+        return p;
+    }
+
+    /* ── Обработчики кликов на динамических элементах ──────────────────── */
+    function bindDynamicHandlers() {
+        // Пагинация
+        container.querySelectorAll('.page-nav').forEach(link => {
+            link.addEventListener('click', e => {
+                e.preventDefault();
+                const p = link.closest('.page-item');
+                if (p && p.classList.contains('disabled')) return;
+                loadCatalog(formParams({ page: link.dataset.page }));
+            });
+        });
+
+        // Сортировка через заголовки колонок
+        container.querySelectorAll('.sort-link').forEach(link => {
+            link.addEventListener('click', e => {
+                e.preventDefault();
+                sortSelect.value = link.dataset.sort;
+                loadCatalog(formParams({ sort: link.dataset.sort, page: 1 }));
+            });
+        });
+
+        // Сбросить фильтры (ссылка внутри сообщения «не найдено»)
+        container.querySelectorAll('.reset-filters').forEach(link => {
+            link.addEventListener('click', e => {
+                e.preventDefault();
+                resetFilters();
+            });
+        });
+
+        // Кнопки удаления (модалка)
+        container.querySelectorAll('[data-bs-target="#deleteModal"]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.getElementById('deleteBookTitle').textContent = btn.dataset.bookTitle;
+                document.getElementById('deleteForm').action = '/book/' + btn.dataset.bookId + '/delete';
+            });
+        });
+    }
+
+    /* ── Сброс всех фильтров ───────────────────────────────────────────── */
+    function resetFilters() {
+        form.querySelectorAll('input[type=text], input[type=number]').forEach(el => el.value = '');
+        form.querySelectorAll('select').forEach(el => el.value = el.options[0].value);
+        sortSelect.value = 'year_desc';
+        loadCatalog(new URLSearchParams());
+    }
+
+    /* ── Submit формы ──────────────────────────────────────────────────── */
+    form.addEventListener('submit', e => {
+        e.preventDefault();
+        loadCatalog(formParams({ page: 1 }));
+    });
+
+    /* ── Дебаунс на поисковую строку ───────────────────────────────────── */
+    searchInput.addEventListener('input', () => {
+        clearTimeout(debounceTimer);
+        debounceTimer = setTimeout(() => {
+            loadCatalog(formParams({ page: 1 }));
+        }, 400);
+    });
+
+    /* ── Мгновенная реакция на смену жанра и сортировки ───────────────── */
+    [genreSelect, sortSelect].forEach(el => {
+        el.addEventListener('change', () => loadCatalog(formParams({ page: 1 })));
+    });
+
+    /* ── Мгновенная реакция на смену года (после blur) ─────────────────── */
+    form.querySelectorAll('input[name=year_from], input[name=year_to]').forEach(el => {
+        el.addEventListener('change', () => loadCatalog(formParams({ page: 1 })));
+    });
+
+    /* ── Кнопка сброса ──────────────────────────────────────────────────── */
+    resetBtn.addEventListener('click', resetFilters);
+
+    /* ── Навигация браузера (кнопки «назад»/«вперёд») ──────────────────── */
+    window.addEventListener('popstate', e => {
+        const params = new URLSearchParams(e.state?.params || '');
+        // Восстанавливаем форму
+        form.querySelectorAll('[name]').forEach(el => {
+            el.value = params.get(el.name) || (el.tagName === 'SELECT' ? el.options[0].value : '');
+        });
+        loadCatalog(params, false);
+    });
+
+    // Первичная привязка обработчиков для элементов, уже присутствующих в DOM
+    bindDynamicHandlers();
+})();
+</script>
+{% endblock %}
