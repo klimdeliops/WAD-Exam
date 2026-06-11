@@ -6,12 +6,8 @@ __pycache__/
 venv/
 env/
 
-# Загруженные обложки (бинарные файлы, не хранить в git)
-static/covers/*.jpg
-static/covers/*.jpeg
-static/covers/*.png
-static/covers/*.gif
-static/covers/*.webp
+# Временные файлы обложек
+static/covers/_tmp_*.jpg
 
 # Служебные скрипты наполнения БД (не нужны на сервере)
 seed_books.py
